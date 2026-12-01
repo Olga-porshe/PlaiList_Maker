@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:fitsSystemWindows="true">
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/topToolbar"
@@ -47,11 +46,11 @@
                 android:gravity="center_vertical"
                 android:hint="@string/search_hint"
                 android:imeOptions="actionDone"
-                android:singleLine="true"
                 android:inputType="text"
                 android:maxLines="1"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
+                android:singleLine="true"
                 android:textColor="@color/search_content_color"
                 android:textColorHint="@android:color/black"
                 android:textSize="16sp"
@@ -75,12 +74,14 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:paddingBottom="8dp" />
+
 
         <LinearLayout
             android:id="@+id/placeholderNoResults"
@@ -108,8 +109,7 @@
                 android:layout_marginTop="16dp"
                 android:text="@string/no_results"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="19sp"
-                 />
+                android:textSize="19sp" />
 
             <Space
                 android:layout_width="match_parent"
@@ -117,12 +117,12 @@
                 android:layout_weight="470" />
         </LinearLayout>
 
+
         <LinearLayout
             android:id="@+id/placeholderError"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-
             android:visibility="gone">
 
             <Space
@@ -130,29 +130,23 @@
                 android:layout_height="0dp"
                 android:layout_weight="210" />
 
-
-
-
             <ImageView
                 android:layout_width="120dp"
                 android:layout_height="120dp"
                 android:layout_gravity="center_horizontal"
                 android:contentDescription="@string/server_error"
-                android:src="@drawable/placeholder_error"
-                />
+                android:src="@drawable/placeholder_error" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="16dp"
+                android:layout_marginBottom="16dp"
                 android:gravity="center"
                 android:text="@string/server_error_title"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="19sp"
-
-                android:layout_marginBottom="16dp"
-            />
+                android:textSize="19sp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -164,24 +158,81 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="19sp" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/refreshButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="24dp"
                 android:backgroundTint="@color/black"
+
                 android:text="@string/refresh"
-                android:textSize="14sp"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
-                app:cornerRadius="54dp"
-                 />
+                android:textSize="14sp"
+                app:cornerRadius="54dp" />
 
             <Space
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="470" />
+
+        </LinearLayout>
+
+
+        <LinearLayout
+            android:id="@+id/historyContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/historyTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/you_searched"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/historyRecyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:clipToPadding="false"
+                android:paddingBottom="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/clearHistoryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+
+                android:backgroundTint="@color/black"
+                android:fontFamily="@font/ys_display_medium"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:letterSpacing="0"
+                android:lineSpacingExtra="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:layout_marginTop="24dp"
+                android:paddingStart="14dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="10dp"
+
+
+                android:text="@string/clear_history"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                app:cornerRadius="54dp" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

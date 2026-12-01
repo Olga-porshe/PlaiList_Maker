@@ -4,8 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -15,12 +15,10 @@ import com.google.android.material.textview.MaterialTextView
 
 class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
-
-        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.nastroiki)
+        val toolbar = findViewById<MaterialToolbar>(R.id.nastroiki)
 
         ViewCompat.setOnApplyWindowInsetsListener(toolbar) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -33,6 +31,22 @@ class SettingsActivity : AppCompatActivity() {
         }
 
 
+        val prefs = getSharedPreferences(SearchActivity.PREFS_NAME, MODE_PRIVATE)
+        val themeSwitch = findViewById<SwitchMaterial>(R.id.switch_dark_theme)
+
+
+        val savedMode = prefs.getInt(SearchActivity.KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        themeSwitch.isChecked = savedMode == AppCompatDelegate.MODE_NIGHT_YES
+
+        themeSwitch.setOnCheckedChangeListener { _, isChecked ->
+            val mode = if (isChecked) {
+                AppCompatDelegate.MODE_NIGHT_YES
+            } else {
+                AppCompatDelegate.MODE_NIGHT_NO
+            }
+            AppCompatDelegate.setDefaultNightMode(mode)
+            prefs.edit().putInt(SearchActivity.KEY_NIGHT_MODE, mode).apply()
+        }
 
         val tvShare = findViewById<MaterialTextView>(R.id.podelitsya)
         tvShare.setOnClickListener {
@@ -80,20 +94,7 @@ class SettingsActivity : AppCompatActivity() {
                 Toast.makeText(this, "Не найдено приложение для открытия ссылок", Toast.LENGTH_SHORT).show()
             }
         }
-
-
-  /*
-    val switchDarkTheme = findViewById<SwitchMaterial>(R.id.switch_dark_theme)
-    switchDarkTheme.isChecked = isDarkMode()
-
-    switchDarkTheme.setOnCheckedChangeListener { _, isChecked ->
-        val mode = if (isChecked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        AppCompatDelegate.setDefaultNightMode(mode)
-        recreate()
     }
-    */
-
-}
 }
 
 

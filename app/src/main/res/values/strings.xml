@@ -50,4 +50,8 @@
     <string name="refresh">Обновить</string>
     <string name="server_error">Ошибка сервера</string>
 
+    <string name="you_searched">Вы искали</string>
+    <string name="clear_history">Очистить историю</string>
+
+
 </resources>
