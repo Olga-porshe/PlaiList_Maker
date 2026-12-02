@@ -1,130 +1,253 @@
 package com.example.plailistmaker
 
 import android.os.Bundle
-import android.view.inputmethod.InputMethodManager
-
-
-import android.view.View
-import android.view.inputmethod.EditorInfo
-
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.activity.enableEdgeToEdge
-import com.google.android.material.appbar.MaterialToolbar
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
-import androidx.recyclerview.widget.RecyclerView
-
-
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
-import android.view.LayoutInflater
-import android.view.ViewGroup
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 import android.widget.ImageView
 import android.widget.TextView
 import com.bumptech.glide.Glide
 
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+
 class SearchActivity : AppCompatActivity() {
 
-    private lateinit var toolbar: MaterialToolbar
     private lateinit var searchQuery: EditText
     private lateinit var clearButton: ImageButton
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var placeholderNoResults: View
+    private lateinit var placeholderError: View
+    private lateinit var refreshButton: MaterialButton
+    private lateinit var historyContainer: View
+    private lateinit var historyRecyclerView: RecyclerView
+    private lateinit var clearHistoryButton: MaterialButton
+
+    private lateinit var adapter: TrackAdapter
+    private lateinit var historyAdapter: TrackAdapter
+    private lateinit var networkClient: NetworkClient
+    private lateinit var searchHistory: SearchHistory
 
     private var currentQuery = ""
-
-    companion object {
-        private const val SAVED_QUERY_KEY = "saved_query"
-    }
+    private var lastQuery = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         setContentView(R.layout.activity_search)
 
-        toolbar = findViewById(R.id.topToolbar)
-        setSupportActionBar(toolbar)
-
-        toolbar.setNavigationOnClickListener {
-            onBackPressedDispatcher.onBackPressed()
-        }
+        val toolbar = findViewById<MaterialToolbar>(R.id.topToolbar)
+        toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         searchQuery = findViewById(R.id.search_query)
         clearButton = findViewById(R.id.clear_button)
+        recyclerView = findViewById(R.id.recyclerView)
+        placeholderNoResults = findViewById(R.id.placeholderNoResults)
+        placeholderError = findViewById(R.id.placeholderError)
+        refreshButton = findViewById(R.id.refreshButton)
+        historyContainer = findViewById(R.id.historyContainer)
+        historyRecyclerView = findViewById(R.id.historyRecyclerView)
+        clearHistoryButton = findViewById(R.id.clearHistoryButton)
 
+        networkClient = NetworkClient(this)
+        searchHistory = SearchHistory(getSharedPreferences(PREFS_NAME, MODE_PRIVATE))
 
-        if (savedInstanceState != null) {
-            restoreState(savedInstanceState)
-        } else {
-            // Инициализация для первого запуска
-            currentQuery = searchQuery.text.toString()
-            updateClearButtonVisibility(currentQuery)
+        // Список результатов: клик добавляет трек в историю
+        adapter = TrackAdapter { track ->
+            searchHistory.addTrack(track)
+            Toast.makeText(this, "Выбран трек: ${track.trackName}", Toast.LENGTH_SHORT).show()
+        }
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.adapter = adapter
+
+        // Список истории: тот же адаптер и тот же item_track
+        historyAdapter = TrackAdapter { track ->
+            Toast.makeText(this, "Выбран трек: ${track.trackName}", Toast.LENGTH_SHORT).show()
+        }
+        historyRecyclerView.layoutManager = LinearLayoutManager(this)
+        historyRecyclerView.adapter = historyAdapter
+
+        // Кнопка «Очистить историю»
+        clearHistoryButton.setOnClickListener {
+            searchHistory.clearHistory()
+            updateHistoryVisibility()
         }
 
         setupSearchField()
+
+        if (savedInstanceState != null) {
+            currentQuery = savedInstanceState.getString(SAVED_QUERY_KEY, "")
+            searchQuery.setText(currentQuery)
+            updateClearButtonVisibility(currentQuery)
+            if (currentQuery.isNotBlank()) performSearch(currentQuery)
+            else updateHistoryVisibility()
+        } else {
+            searchQuery.requestFocus()
+            updateHistoryVisibility()
+        }
     }
 
+    companion object {
+        private const val SAVED_QUERY_KEY = "saved_query"
+        const val PREFS_NAME = "playlist_maker_prefs"
+        const val KEY_NIGHT_MODE = "night_mode"
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(SAVED_QUERY_KEY, currentQuery)
     }
 
-
-    private fun restoreState(savedInstanceState: Bundle) {
-        val restoredQuery = savedInstanceState.getString(SAVED_QUERY_KEY, "")
-        currentQuery = restoredQuery
-        searchQuery.setText(restoredQuery)
-        updateClearButtonVisibility(restoredQuery)
-    }
-
     private fun setupSearchField() {
 
-        clearButton.setOnClickListener {
-            searchQuery.text.clear()
-            currentQuery = ""
-            hideKeyboard()
-            updateClearButtonVisibility("")
-        }
+        searchQuery.setOnFocusChangeListener { _, _ -> updateHistoryVisibility() }
 
         searchQuery.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun beforeTextChanged(s: CharSequence?, p1: Int, p2: Int, p3: Int) {}
 
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                currentQuery = s.toString()
-                updateClearButtonVisibility(currentQuery)
+            override fun onTextChanged(s: CharSequence?, p1: Int, p2: Int, p3: Int) {
+                updateClearButtonVisibility(s?.toString() ?: "")
+                updateHistoryVisibility()
             }
 
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        searchQuery.setOnEditorActionListener { v, actionId, event ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                currentQuery = searchQuery.text.toString()
-                performSearch(currentQuery)
-                hideKeyboard()
+        clearButton.setOnClickListener {
+            searchQuery.setText("")
+            currentQuery = ""
+            searchQuery.requestFocus()
+            adapter.updateTracks(emptyList())
+            placeholderNoResults.visibility = View.GONE
+            placeholderError.visibility = View.GONE
+            updateHistoryVisibility()
+        }
+
+        searchQuery.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                performSearch(searchQuery.text.toString())
                 true
             } else {
                 false
             }
         }
 
-
-        val recyclerView =
-            findViewById<RecyclerView>(R.id.recyclerView)
-        recyclerView.layoutManager = LinearLayoutManager(this)
-        recyclerView.adapter = TrackAdapter(tracksList) { track ->
-
-            Toast.makeText(this, "Выбран трек: ${track.trackName}", Toast.LENGTH_SHORT).show()
+        refreshButton.setOnClickListener {
+            performSearch(lastQuery)
         }
+    }
+
+    private fun updateHistoryVisibility() {
+        val showHistory = searchQuery.hasFocus()
+                && searchQuery.text.isEmpty()
+                && searchHistory.getHistory().isNotEmpty()
+
+        historyContainer.visibility = if (showHistory) View.VISIBLE else View.GONE
+
+        if (showHistory) {
+            historyAdapter.updateTracks(searchHistory.getHistory())
+            recyclerView.visibility = View.GONE
+            placeholderNoResults.visibility = View.GONE
+            placeholderError.visibility = View.GONE
+        } else if (searchQuery.text.isEmpty() && placeholderNoResults.visibility != View.VISIBLE
+            && placeholderError.visibility != View.VISIBLE
+        ) {
+            recyclerView.visibility = View.VISIBLE
+        }
+    }
+
+    private fun performSearch(query: String) {
+        if (query.isBlank()) return
+
+        currentQuery = query
+        lastQuery = query
+        updateClearButtonVisibility(query)
+        historyContainer.visibility = View.GONE
+        placeholderNoResults.visibility = View.GONE
+        placeholderError.visibility = View.GONE
+        recyclerView.visibility = View.VISIBLE
+
+        networkClient.searchTracks(query, object : retrofit2.Callback<ItunesSearchResponse> {
+            override fun onResponse(
+                call: retrofit2.Call<ItunesSearchResponse>,
+                response: retrofit2.Response<ItunesSearchResponse>
+            ) {
+                if (response.isSuccessful && response.body() != null) {
+                    val tracks = response.body()!!.results.map { dto ->
+                        Track(
+                            trackId = dto.trackId ?: 0L,
+                            trackName = dto.trackName ?: "",
+                            artistName = dto.artistName ?: "",
+                            trackTime = formatTrackTime(dto.trackTimeMillis),
+                            artworkUrl100 = dto.artworkUrl100
+                        )
+                    }
+                    if (tracks.isEmpty()) {
+                        showPlaceholderNoResults()
+                    } else {
+                        hideKeyboard()
+                        placeholderError.visibility = View.GONE
+                        placeholderNoResults.visibility = View.GONE
+                        recyclerView.visibility = View.VISIBLE
+                        adapter.updateTracks(tracks)
+                    }
+                } else {
+                    showPlaceholderError()
+                }
+            }
+
+            override fun onFailure(call: retrofit2.Call<ItunesSearchResponse>, t: Throwable) {
+                showPlaceholderError()
+            }
+        })
+    }
+
+    private fun formatTrackTime(millis: Long?): String {
+        if (millis == null || millis <= 0) return ""
+        val sdf = SimpleDateFormat("mm:ss", Locale.getDefault())
+        sdf.timeZone = TimeZone.getTimeZone("UTC")
+        return sdf.format(millis)
+    }
+
+    private fun showPlaceholderNoResults() {
+        recyclerView.visibility = View.GONE
+        placeholderError.visibility = View.GONE
+        placeholderNoResults.visibility = View.VISIBLE
+        showKeyboard()
+    }
+
+    private fun showKeyboard() {
+        searchQuery.requestFocus()
+        searchQuery.postDelayed({
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+                ?: return@postDelayed
+            val shown = imm.showSoftInput(searchQuery, 0)
+            if (!shown) {
+                imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
+            }
+        }, 300)
+    }
+
+    private fun showPlaceholderError() {
+        recyclerView.visibility = View.GONE
+        placeholderNoResults.visibility = View.GONE
+        placeholderError.visibility = View.VISIBLE
     }
 
     private fun updateClearButtonVisibility(text: String) {
         clearButton.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
-    }
-
-    private fun performSearch(query: String) {
-        Toast.makeText(this, "Выполняем поиск по запросу: $query", Toast.LENGTH_SHORT).show()
     }
 
     private fun hideKeyboard() {
@@ -135,46 +258,17 @@ class SearchActivity : AppCompatActivity() {
         }
     }
 
+}
     data class Track(
+        val trackId: Long,
         val trackName: String,
         val artistName: String,
         val trackTime: String,
-        val artworkUrl100: String
+        val artworkUrl100: String?
     )
 
-    val tracksList = arrayListOf(
-        Track(
-            trackName = "Smells Like Teen Spirit",
-            artistName = "Nirvana",
-            trackTime = "5:01",
-            artworkUrl100 = "https://is5-ssl.mzstatic.com/image/thumb/Music115/v4/7b/58/c2/7b58c21a-2b51-2bb2-e59a-9bb9b96ad8c3/00602567924166.rgb.jpg/100x100bb.jpg"
-        ),
-        Track(
-            trackName = "Billie Jean",
-            artistName = "Michael Jackson",
-            trackTime = "4:35",
-            artworkUrl100 = "https://is5-ssl.mzstatic.com/image/thumb/Music125/v4/3d/9d/38/3d9d3811-71f0-3a0e-1ada-3004e56ff852/827969428726.jpg/100x100bb.jpg"
-        ),
-        Track(
-            trackName = "Stayin' Alive",
-            artistName = "Bee Gees",
-            trackTime = "4:10",
-            artworkUrl100 = "https://is4-ssl.mzstatic.com/image/thumb/Music115/v4/1f/80/1f/1f801fc1-8c0f-ea3e-d3e5-387c6619619e/16UMGIM86640.rgb.jpg/100x100bb.jpg"
-        ),
-        Track(
-            trackName = "Whole Lotta Love",
-            artistName = "Led Zeppelin",
-            trackTime = "5:33",
-            artworkUrl100 = "https://is2-ssl.mzstatic.com/image/thumb/Music62/v4/7e/17/e3/7e17e33f-2efa-2a36-e916-7f808576cf6b/mzm.fyigqcbs.jpg/100x100bb.jpg"
-        ),
-        Track(
-            trackName = "Sweet Child O'Mine",
-            artistName = "Guns N' Roses",
-            trackTime = "5:03",
-            artworkUrl100 = "https://is5-ssl.mzstatic.com/image/thumb/Music125/v4/a0/4d/c4/a04dc484-03cc-02aa-fa82-5334fcb4bc16/18UMGIM24878.rgb.jpg/100x100bb.jpg"
-        )
-    )
     class TrackViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+
         private val trackImage: ImageView = itemView.findViewById(R.id.trackImage)
         private val trackName: TextView = itemView.findViewById(R.id.trackName)
         private val artistName: TextView = itemView.findViewById(R.id.artistName)
@@ -185,19 +279,30 @@ class SearchActivity : AppCompatActivity() {
             artistName.text = track.artistName
             trackTime.text = track.trackTime
 
-            Glide.with(itemView)
-                .load(track.artworkUrl100)
-                .placeholder(R.drawable.placeholder)
-                .error(R.drawable.placeholder)
-                .centerCrop()
-                .into(trackImage)
+            if (track.artworkUrl100.isNullOrBlank()) {
+                trackImage.setImageResource(R.drawable.placeholder)
+            } else {
+                Glide.with(itemView)
+                    .load(track.artworkUrl100)
+                    .placeholder(R.drawable.placeholder)
+                    .error(R.drawable.placeholder)
+                    .centerCrop()
+                    .into(trackImage)
+            }
         }
     }
 
     class TrackAdapter(
-        private val tracks: List<Track>,
         private val onItemClicked: (Track) -> Unit
     ) : RecyclerView.Adapter<TrackViewHolder>() {
+
+        private val tracks = mutableListOf<Track>()
+
+        fun updateTracks(newTracks: List<Track>) {
+            tracks.clear()
+            tracks.addAll(newTracks)
+            notifyDataSetChanged()
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TrackViewHolder {
             val view = LayoutInflater.from(parent.context)
@@ -213,5 +318,3 @@ class SearchActivity : AppCompatActivity() {
         override fun getItemCount(): Int = tracks.size
     }
 
-
-}
