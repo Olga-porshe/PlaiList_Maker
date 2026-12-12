@@ -72,7 +72,21 @@
         <item name="android:scaleType">centerInside</item>
         <item name="android:padding">16dp</item>>
     </style>
+    <style name="DetailLabel" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">#AEAF84</item>
+    </style>
 
+    <style name="DetailValue" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/player_primary_text</item>
+        <item name="android:textAlignment">viewEnd</item>
+    </style>
+
+
+    <style name="RoundedCover">
+        <item name="cornerSize">8dp</item>
+    </style>
 
 
 </resources>
