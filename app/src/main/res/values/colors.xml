@@ -83,11 +83,15 @@
     <color name="play_button_background">#1A1B22</color>
     <color name="play_button_icon">#FFFFFF</color>
 
-    <color name="secondary_button_background">#C5C6C7</color>
+
 
     <color name="secondary_button_icon">#FFFFFF</color>
 
     <color name="player_primary_text">#1A1B22</color>
+
+    <color name="player_background">#FFFFFF</color>
+
+    <color name="secondary_button_background">#401A1B22</color>
 
     <color name="black">#1A1B22</color>
 </resources>

@@ -9,7 +9,8 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="20dp">
+        android:paddingBottom="20dp"
+        android:background="@color/player_background">
 
         <!-- Кнопка назад -->
         <ImageButton
@@ -26,8 +27,9 @@
             app:tint="?attr/colorOnSurface" />
 
         <!-- Обложка -->
-        <ImageView
-            android:id="@+id/coverImageView"
+        <com.google.android.material.imageview.ShapeableImageView
+
+        android:id="@+id/coverImageView"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_marginTop="30dp"

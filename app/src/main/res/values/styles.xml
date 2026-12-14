@@ -74,7 +74,7 @@
     </style>
     <style name="DetailLabel" parent="TextAppearance.AppCompat">
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">#AEAF84</item>
+        <item name="android:textColor">#AEAFB4</item>
     </style>
 
     <style name="DetailValue" parent="TextAppearance.AppCompat">
@@ -85,8 +85,8 @@
 
 
     <style name="RoundedCover">
+        <item name="cornerFamily">rounded</item>
         <item name="cornerSize">8dp</item>
     </style>
-
 
 </resources>
