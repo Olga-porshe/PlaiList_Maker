@@ -45,6 +45,10 @@
         </activity>
 
         <activity
+            android:name=".AudioPlayerActivity"
+             />
+
+        <activity
             android:name=".SettingsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

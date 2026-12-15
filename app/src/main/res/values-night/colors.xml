@@ -24,8 +24,6 @@
 
     <color name="colorOnSurface">#FFFFFF</color>
 
-
-
     <color name="search_content_color">#000000</color>
 
 
@@ -51,7 +49,20 @@
     <color name="artist_name_color">#8E8E93</color>
     <color name="placeholder_icon">#AEAFB4</color>
 
+    <color name="play_button_background">#FFFFFF</color>
+    <color name="play_button_icon">#000000</color>
+
+
+
+    <color name="secondary_button_icon">#FFFFFF</color>
 
     <color name="black">#FFFFFF</color>
+
+    <color name="player_primary_text">#ffffff</color>
+
+
+    <color name="secondary_button_background">#40FFFFFF</color>
+
+    <color name="player_background">#1A1B22</color>
 
 </resources>

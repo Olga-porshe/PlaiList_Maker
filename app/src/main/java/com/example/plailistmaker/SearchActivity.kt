@@ -1,5 +1,6 @@
 package com.example.plailistmaker
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -10,16 +11,16 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.Toast
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
-import android.widget.ImageView
-import android.widget.TextView
-import com.bumptech.glide.Glide
-
+import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -64,22 +65,19 @@ class SearchActivity : AppCompatActivity() {
         networkClient = NetworkClient(this)
         searchHistory = SearchHistory(getSharedPreferences(PREFS_NAME, MODE_PRIVATE))
 
-        // Список результатов: клик добавляет трек в историю
         adapter = TrackAdapter { track ->
             searchHistory.addTrack(track)
-            Toast.makeText(this, "Выбран трек: ${track.trackName}", Toast.LENGTH_SHORT).show()
+            openPlayer(track)
         }
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
 
-        // Список истории: тот же адаптер и тот же item_track
         historyAdapter = TrackAdapter { track ->
-            Toast.makeText(this, "Выбран трек: ${track.trackName}", Toast.LENGTH_SHORT).show()
+            openPlayer(track)
         }
         historyRecyclerView.layoutManager = LinearLayoutManager(this)
         historyRecyclerView.adapter = historyAdapter
 
-        // Кнопка «Очистить историю»
         clearHistoryButton.setOnClickListener {
             searchHistory.clearHistory()
             updateHistoryVisibility()
@@ -99,15 +97,15 @@ class SearchActivity : AppCompatActivity() {
         }
     }
 
-    companion object {
-        private const val SAVED_QUERY_KEY = "saved_query"
-        const val PREFS_NAME = "playlist_maker_prefs"
-        const val KEY_NIGHT_MODE = "night_mode"
-    }
-
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(SAVED_QUERY_KEY, currentQuery)
+    }
+
+    private fun openPlayer(track: Track) {
+        val intent = Intent(this, AudioPlayerActivity::class.java)
+        intent.putExtra(AudioPlayerActivity.EXTRA_TRACK, Gson().toJson(track))
+        startActivity(intent)
     }
 
     private fun setupSearchField() {
@@ -191,7 +189,12 @@ class SearchActivity : AppCompatActivity() {
                             trackName = dto.trackName ?: "",
                             artistName = dto.artistName ?: "",
                             trackTime = formatTrackTime(dto.trackTimeMillis),
-                            artworkUrl100 = dto.artworkUrl100
+                            artworkUrl100 = dto.artworkUrl100,
+                            collectionName = dto.collectionName,
+                            releaseYear = dto.releaseDate?.takeIf { it.length >= 4 }
+                                ?.substring(0, 4),
+                            primaryGenreName = dto.primaryGenreName,
+                            country = dto.country
                         )
                     }
                     if (tracks.isEmpty()) {
@@ -258,40 +261,14 @@ class SearchActivity : AppCompatActivity() {
         }
     }
 
-}
-    data class Track(
-        val trackId: Long,
-        val trackName: String,
-        val artistName: String,
-        val trackTime: String,
-        val artworkUrl100: String?
-    )
 
-    class TrackViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
-        private val trackImage: ImageView = itemView.findViewById(R.id.trackImage)
-        private val trackName: TextView = itemView.findViewById(R.id.trackName)
-        private val artistName: TextView = itemView.findViewById(R.id.artistName)
-        private val trackTime: TextView = itemView.findViewById(R.id.trackTime)
-
-        fun bind(track: Track) {
-            trackName.text = track.trackName
-            artistName.text = track.artistName
-            trackTime.text = track.trackTime
-
-            if (track.artworkUrl100.isNullOrBlank()) {
-                trackImage.setImageResource(R.drawable.placeholder)
-            } else {
-                Glide.with(itemView)
-                    .load(track.artworkUrl100)
-                    .placeholder(R.drawable.placeholder)
-                    .error(R.drawable.placeholder)
-                    .centerCrop()
-                    .into(trackImage)
-            }
-        }
+    companion object {
+        private const val SAVED_QUERY_KEY = "saved_query"
+        const val PREFS_NAME = "playlist_maker_prefs"
+        const val KEY_NIGHT_MODE = "night_mode"
     }
-
+}
     class TrackAdapter(
         private val onItemClicked: (Track) -> Unit
     ) : RecyclerView.Adapter<TrackViewHolder>() {
@@ -317,4 +294,30 @@ class SearchActivity : AppCompatActivity() {
 
         override fun getItemCount(): Int = tracks.size
     }
+
+class TrackViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+
+    private val trackImage: ImageView = itemView.findViewById(R.id.trackImage)
+    private val trackName: TextView = itemView.findViewById(R.id.trackName)
+    private val artistName: TextView = itemView.findViewById(R.id.artistName)
+    private val trackTime: TextView = itemView.findViewById(R.id.trackTime)
+
+    fun bind(track: Track) {
+        trackName.text = track.trackName
+        artistName.text = track.artistName
+        trackTime.text = track.trackTime
+
+        if (track.artworkUrl100.isNullOrBlank()) {
+            trackImage.setImageResource(R.drawable.placeholder)
+        } else {
+            Glide.with(itemView)
+                .load(track.artworkUrl100)
+                .placeholder(R.drawable.placeholder)
+                .error(R.drawable.placeholder)
+                .centerCrop()
+                .into(trackImage)
+        }
+    }
+}
+
 
