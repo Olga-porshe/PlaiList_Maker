@@ -83,7 +83,7 @@
     <color name="play_button_background">#1A1B22</color>
     <color name="play_button_icon">#FFFFFF</color>
 
-
+    <color name="progress_color">#3772E7</color>
 
     <color name="secondary_button_icon">#FFFFFF</color>
 

@@ -29,6 +29,7 @@
         app:cardCornerRadius="8dp"
         app:cardElevation="0dp">
 
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -68,6 +69,16 @@
                 app:tint="@color/search_content_color" />
         </FrameLayout>
     </androidx.cardview.widget.CardView>
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="140dp"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:indicatorColor="@color/progress_color" />
 
     <FrameLayout
         android:layout_width="match_parent"
