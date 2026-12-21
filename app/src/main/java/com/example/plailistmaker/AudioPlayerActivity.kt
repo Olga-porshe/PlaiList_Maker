@@ -1,6 +1,9 @@
 package com.example.plailistmaker
 
+import android.media.MediaPlayer
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -8,10 +11,26 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.bumptech.glide.Glide
 import com.google.gson.Gson
+import java.util.Locale
 
 class AudioPlayerActivity : AppCompatActivity() {
 
-    private lateinit var track: Track
+    private var player: MediaPlayer? = null
+    private var playerState = STATE_DEFAULT
+
+    private lateinit var playButton: ImageButton
+    private lateinit var playTimeText: TextView
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val timerRunnable = object : Runnable {
+        override fun run() {
+            if (playerState == STATE_PLAYING) {
+                player?.let { playTimeText.text = formatTime(it.currentPosition) }
+                mainHandler.postDelayed(this, TIMER_UPDATE_INTERVAL)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,12 +41,13 @@ class AudioPlayerActivity : AppCompatActivity() {
             finish()
             return
         }
-        track = Gson().fromJson(trackJson, Track::class.java)
+        val track = Gson().fromJson(trackJson, Track::class.java)
 
-        setupViews()
+        setupViews(track)
+        preparePlayer(track)
     }
 
-    private fun setupViews() {
+    private fun setupViews(track: Track) {
         val cover = findViewById<ImageView>(R.id.coverImageView)
         val trackName = findViewById<TextView>(R.id.trackNameText)
         val artistName = findViewById<TextView>(R.id.artistNameText)
@@ -38,6 +58,9 @@ class AudioPlayerActivity : AppCompatActivity() {
         val yearValue = findViewById<TextView>(R.id.yearValue)
         val genreValue = findViewById<TextView>(R.id.genreValue)
         val countryValue = findViewById<TextView>(R.id.countryValue)
+
+        playButton = findViewById(R.id.playButton)
+        playTimeText = findViewById(R.id.playTimeText)
 
         val coverUrl = track.getCoverArtwork()
         if (coverUrl.isNullOrBlank()) {
@@ -72,12 +95,81 @@ class AudioPlayerActivity : AppCompatActivity() {
         genreValue.text = track.primaryGenreName ?: ""
         countryValue.text = track.country ?: ""
 
+        playButton.setOnClickListener { playbackControl() }
+
         findViewById<ImageButton>(R.id.backButton).setOnClickListener {
             finish()
         }
     }
 
+    private fun preparePlayer(track: Track) {
+        val url = track.previewUrl
+        if (url.isNullOrBlank()) return
+
+        player = MediaPlayer().apply {
+            setDataSource(url)
+            setOnPreparedListener {
+                playerState = STATE_PREPARED
+            }
+            setOnCompletionListener {
+                mainHandler.removeCallbacks(timerRunnable)
+                playTimeText.text = START_TIME
+                playButton.setImageResource(R.drawable.ic_play)
+                it.seekTo(0)
+                playerState = STATE_PREPARED
+            }
+            prepareAsync()
+        }
+    }
+
+    private fun playbackControl() {
+        when (playerState) {
+            STATE_PLAYING -> pausePlayer()
+            STATE_PREPARED, STATE_PAUSED -> startPlayer()
+        }
+    }
+
+    private fun startPlayer() {
+        player?.start()
+        playerState = STATE_PLAYING
+        playButton.setImageResource(R.drawable.ic_pause)
+        mainHandler.post(timerRunnable)
+    }
+
+    private fun pausePlayer() {
+        mainHandler.removeCallbacks(timerRunnable)
+        player?.pause()
+        playerState = STATE_PAUSED
+        playButton.setImageResource(R.drawable.ic_play)
+    }
+
+    private fun formatTime(millis: Int): String {
+        val totalSeconds = millis / 1000
+        return String.format(Locale.getDefault(), "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        pausePlayer()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        mainHandler.removeCallbacksAndMessages(null)
+        player?.release()
+        player = null
+    }
+
     companion object {
         const val EXTRA_TRACK = "extra_track"
+
+        private const val START_TIME = "00:00"
+        private const val TIMER_UPDATE_INTERVAL = 500L
+
+        private const val STATE_DEFAULT = 0
+        private const val STATE_PREPARED = 1
+        private const val STATE_PLAYING = 2
+        private const val STATE_PAUSED = 3
     }
 }
+
