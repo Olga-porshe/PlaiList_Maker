@@ -75,9 +75,12 @@ class SearchActivity : AppCompatActivity() {
         historyRecyclerView = findViewById(R.id.historyRecyclerView)
         clearHistoryButton = findViewById(R.id.clearHistoryButton)
 
+
+
         adapter = TrackAdapter { track ->
             if (clickDebounce()) {
                 historyInteractor.addTrack(track)
+                updateHistoryVisibility()
                 openPlayer(track)
             }
         }
@@ -174,19 +177,20 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun updateHistoryVisibility() {
-        val showHistory = searchQuery.hasFocus()
-                && searchQuery.text.isEmpty()
-                && historyInteractor.getHistory().isNotEmpty()
+        val query = searchQuery.text.toString()
+        val hasFocus = searchQuery.hasFocus()
 
-        historyContainer.visibility = if (showHistory) View.VISIBLE else View.GONE
-        clearHistoryButton.visibility = if (showHistory) View.VISIBLE else View.GONE  // <--- ДОБАВИТЬ ЭТУ СТРОКУ
+        val state = historyInteractor.getHistoryState(query, hasFocus)
 
-        if (showHistory) {
-            historyAdapter.updateTracks(historyInteractor.getHistory())
+        historyContainer.visibility = if (state.isVisible) View.VISIBLE else View.GONE
+        clearHistoryButton.visibility = if (state.isVisible) View.VISIBLE else View.GONE
+
+        if (state.isVisible) {
+            historyAdapter.updateTracks(state.items)
             recyclerView.visibility = View.GONE
             placeholderNoResults.visibility = View.GONE
             placeholderError.visibility = View.GONE
-        } else if (searchQuery.text.isEmpty() && placeholderNoResults.visibility != View.VISIBLE
+        } else if (query.isEmpty() && placeholderNoResults.visibility != View.VISIBLE
             && placeholderError.visibility != View.VISIBLE
         ) {
             recyclerView.visibility = View.VISIBLE
