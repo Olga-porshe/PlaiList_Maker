@@ -1,17 +1,6 @@
-package com.example.plailistmaker
+package com.example.plailistmaker.data.dto
 
 import com.google.gson.annotations.SerializedName
-import retrofit2.Call
-import retrofit2.http.GET
-import retrofit2.http.Query
-
-data class ItunesSearchResponse(
-    @SerializedName("resultCount") val resultCount: Int,
-    @SerializedName("results") val results: List<TrackDto>
-)
-
-
-
 
 data class TrackDto(
     @SerializedName("trackId") val trackId: Long?,
@@ -23,13 +12,5 @@ data class TrackDto(
     @SerializedName("releaseDate") val releaseDate: String?,
     @SerializedName("primaryGenreName") val primaryGenreName: String?,
     @SerializedName("country") val country: String?,
-    @SerializedName ("previewUrl")val previewUrl: String?
+    @SerializedName("previewUrl") val previewUrl: String?
 )
-
-interface ItunesApi {
-    @GET("/search")
-    fun search(
-        @Query("term") term: String,
-        @Query("entity") entity: String = "song"
-    ): Call<ItunesSearchResponse>
-}
