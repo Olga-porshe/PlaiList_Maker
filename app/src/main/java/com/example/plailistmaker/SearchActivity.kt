@@ -1,3 +1,4 @@
+
 package com.example.plailistmaker
 
 import android.content.Intent
@@ -6,25 +7,23 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.ProgressBar
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
+import com.example.plailistmaker.di.Creator
+import com.example.plailistmaker.domain.interactor.SearchHistoryInteractor
+import com.example.plailistmaker.domain.interactor.TracksInteractor
+import com.example.plailistmaker.domain.models.Track
+import com.example.plailistmaker.domain.util.Consumer
+import com.example.plailistmaker.presentation.adapter.TrackAdapter
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.gson.Gson
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
 
 class SearchActivity : AppCompatActivity() {
 
@@ -41,25 +40,28 @@ class SearchActivity : AppCompatActivity() {
 
     private lateinit var adapter: TrackAdapter
     private lateinit var historyAdapter: TrackAdapter
-    private lateinit var networkClient: NetworkClient
-    private lateinit var searchHistory: SearchHistory
+    private lateinit var tracksInteractor: TracksInteractor
+    private lateinit var historyInteractor: SearchHistoryInteractor
 
     private var currentQuery = ""
     private var lastQuery = ""
 
-    // debounce поискового запроса
     private val searchHandler = Handler(Looper.getMainLooper())
     private val searchRunnable = Runnable {
         performSearch(searchQuery.text.toString())
     }
 
-    // debounce клика по треку (защита от открытия нескольких плееров)
     private var isClickAllowed = true
     private val clickHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_search)
+
+        tracksInteractor = Creator.getTracksInteractor(this)
+        historyInteractor = Creator.getSearchHistoryInteractor(this)
+
+
 
         val toolbar = findViewById<MaterialToolbar>(R.id.topToolbar)
         toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
@@ -75,12 +77,12 @@ class SearchActivity : AppCompatActivity() {
         historyRecyclerView = findViewById(R.id.historyRecyclerView)
         clearHistoryButton = findViewById(R.id.clearHistoryButton)
 
-        networkClient = NetworkClient(this)
-        searchHistory = SearchHistory(getSharedPreferences(PREFS_NAME, MODE_PRIVATE))
+
 
         adapter = TrackAdapter { track ->
             if (clickDebounce()) {
-                searchHistory.addTrack(track)
+                historyInteractor.addTrack(track)
+                updateHistoryVisibility()
                 openPlayer(track)
             }
         }
@@ -96,7 +98,7 @@ class SearchActivity : AppCompatActivity() {
         historyRecyclerView.adapter = historyAdapter
 
         clearHistoryButton.setOnClickListener {
-            searchHistory.clearHistory()
+            historyInteractor.clearHistory()
             updateHistoryVisibility()
         }
 
@@ -141,7 +143,6 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun setupSearchField() {
-
         searchQuery.setOnFocusChangeListener { _, _ -> updateHistoryVisibility() }
 
         searchQuery.addTextChangedListener(object : TextWatcher {
@@ -151,7 +152,6 @@ class SearchActivity : AppCompatActivity() {
                 updateClearButtonVisibility(s?.toString() ?: "")
                 updateHistoryVisibility()
 
-                // debounce: ждём 2 секунды после последнего введённого символа
                 searchHandler.removeCallbacks(searchRunnable)
                 if (!s.isNullOrBlank()) {
                     searchHandler.postDelayed(searchRunnable, SEARCH_DEBOUNCE_DELAY)
@@ -179,23 +179,26 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun updateHistoryVisibility() {
-        val showHistory = searchQuery.hasFocus()
-                && searchQuery.text.isEmpty()
-                && searchHistory.getHistory().isNotEmpty()
+        val query = searchQuery.text.toString()
+        val hasFocus = searchQuery.hasFocus()
 
-        historyContainer.visibility = if (showHistory) View.VISIBLE else View.GONE
+        val state = historyInteractor.getHistoryState(query, hasFocus)
 
-        if (showHistory) {
-            historyAdapter.updateTracks(searchHistory.getHistory())
+        historyContainer.visibility = if (state.isVisible) View.VISIBLE else View.GONE
+        clearHistoryButton.visibility = if (state.isVisible) View.VISIBLE else View.GONE
+
+        if (state.isVisible) {
+            historyAdapter.updateTracks(state.items)
             recyclerView.visibility = View.GONE
             placeholderNoResults.visibility = View.GONE
             placeholderError.visibility = View.GONE
-        } else if (searchQuery.text.isEmpty() && placeholderNoResults.visibility != View.VISIBLE
+        } else if (query.isEmpty() && placeholderNoResults.visibility != View.VISIBLE
             && placeholderError.visibility != View.VISIBLE
         ) {
             recyclerView.visibility = View.VISIBLE
         }
     }
+
 
     private fun performSearch(query: String) {
         if (query.isBlank()) return
@@ -209,54 +212,25 @@ class SearchActivity : AppCompatActivity() {
         recyclerView.visibility = View.GONE
         progressBar.visibility = View.VISIBLE
 
-        networkClient.searchTracks(query, object : retrofit2.Callback<ItunesSearchResponse> {
-            override fun onResponse(
-                call: retrofit2.Call<ItunesSearchResponse>,
-                response: retrofit2.Response<ItunesSearchResponse>
-            ) {
+        tracksInteractor.searchTracks(query, object : Consumer<List<Track>> {
+            override fun accept(data: List<Track>) {
                 progressBar.visibility = View.GONE
-                if (response.isSuccessful && response.body() != null) {
-                    val tracks = response.body()!!.results.map { dto ->
-                        Track(
-                            trackId = dto.trackId ?: 0L,
-                            trackName = dto.trackName ?: "",
-                            artistName = dto.artistName ?: "",
-                            trackTime = formatTrackTime(dto.trackTimeMillis),
-                            artworkUrl100 = dto.artworkUrl100,
-                            collectionName = dto.collectionName,
-                            releaseYear = dto.releaseDate?.takeIf { it.length >= 4 }
-                                ?.substring(0, 4),
-                            primaryGenreName = dto.primaryGenreName,
-                            country = dto.country,
-                            previewUrl = dto.previewUrl
-                        )
-                    }
-                    if (tracks.isEmpty()) {
-                        showPlaceholderNoResults()
-                    } else {
-                        hideKeyboard()
-                        placeholderError.visibility = View.GONE
-                        placeholderNoResults.visibility = View.GONE
-                        recyclerView.visibility = View.VISIBLE
-                        adapter.updateTracks(tracks)
-                    }
+                if (data.isEmpty()) {
+                    showPlaceholderNoResults()
                 } else {
-                    showPlaceholderError()
+                    hideKeyboard()
+                    placeholderError.visibility = View.GONE
+                    placeholderNoResults.visibility = View.GONE
+                    recyclerView.visibility = View.VISIBLE
+                    adapter.updateTracks(data)
                 }
             }
 
-            override fun onFailure(call: retrofit2.Call<ItunesSearchResponse>, t: Throwable) {
+            override fun onError(error: Exception) {
                 progressBar.visibility = View.GONE
                 showPlaceholderError()
             }
         })
-    }
-
-    private fun formatTrackTime(millis: Long?): String {
-        if (millis == null || millis <= 0) return ""
-        val sdf = SimpleDateFormat("mm:ss", Locale.getDefault())
-        sdf.timeZone = TimeZone.getTimeZone("UTC")
-        return sdf.format(millis)
     }
 
     private fun showPlaceholderNoResults() {
@@ -300,61 +274,8 @@ class SearchActivity : AppCompatActivity() {
         private const val SAVED_QUERY_KEY = "saved_query"
         private const val SEARCH_DEBOUNCE_DELAY = 2000L
         private const val CLICK_DEBOUNCE_DELAY = 1000L
-
-        const val PREFS_NAME = "playlist_maker_prefs"
-        const val KEY_NIGHT_MODE = "night_mode"
     }
 }
 
-class TrackAdapter(
-    private val onItemClicked: (Track) -> Unit
-) : RecyclerView.Adapter<TrackViewHolder>() {
-
-    private val tracks = mutableListOf<Track>()
-
-    fun updateTracks(newTracks: List<Track>) {
-        tracks.clear()
-        tracks.addAll(newTracks)
-        notifyDataSetChanged()
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TrackViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_track, parent, false)
-        return TrackViewHolder(view)
-    }
-
-    override fun onBindViewHolder(holder: TrackViewHolder, position: Int) {
-        holder.bind(tracks[position])
-        holder.itemView.setOnClickListener { onItemClicked(tracks[position]) }
-    }
-
-    override fun getItemCount(): Int = tracks.size
-}
-
-class TrackViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-
-    private val trackImage: ImageView = itemView.findViewById(R.id.trackImage)
-    private val trackName: TextView = itemView.findViewById(R.id.trackName)
-    private val artistName: TextView = itemView.findViewById(R.id.artistName)
-    private val trackTime: TextView = itemView.findViewById(R.id.trackTime)
-
-    fun bind(track: Track) {
-        trackName.text = track.trackName
-        artistName.text = track.artistName
-        trackTime.text = track.trackTime
-
-        if (track.artworkUrl100.isNullOrBlank()) {
-            trackImage.setImageResource(R.drawable.placeholder)
-        } else {
-            Glide.with(itemView)
-                .load(track.artworkUrl100)
-                .placeholder(R.drawable.placeholder)
-                .error(R.drawable.placeholder)
-                .centerCrop()
-                .into(trackImage)
-        }
-    }
-}
 
 
