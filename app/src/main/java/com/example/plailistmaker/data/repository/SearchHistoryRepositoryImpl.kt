@@ -1,4 +1,3 @@
-
 package com.example.plailistmaker.data.repository
 
 import android.content.SharedPreferences
@@ -26,23 +25,13 @@ class SearchHistoryRepositoryImpl(
         }
     }
 
-    override fun addTrack(track: Track) {
-        val history = getHistory().filter { it.trackId != track.trackId }.toMutableList()
-        history.add(0, track)
-        if (history.size > MAX_HISTORY_SIZE) {
-            history.subList(MAX_HISTORY_SIZE, history.size).clear()
-        }
-        sharedPreferences.edit()
-            .putString(HISTORY_KEY, gson.toJson(history.map { it.toDto() }))
-            .apply()
-    }
-
-    override fun clearHistory() {
-        sharedPreferences.edit().remove(HISTORY_KEY).apply()
+    override fun saveHistory(tracks: List<Track>) {
+        val json = gson.toJson(tracks.map { it.toDto() })
+        sharedPreferences.edit().putString(HISTORY_KEY, json).apply()
     }
 
     companion object {
         const val HISTORY_KEY = "search_history"
-        const val MAX_HISTORY_SIZE = 10
     }
 }
+

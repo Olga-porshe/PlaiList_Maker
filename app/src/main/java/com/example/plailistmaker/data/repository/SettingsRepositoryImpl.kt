@@ -1,4 +1,5 @@
 
+
 package com.example.plailistmaker.data.repository
 
 import android.content.SharedPreferences
@@ -24,7 +25,9 @@ class SettingsRepositoryImpl(
         sharedPreferences.edit().putInt(KEY_NIGHT_MODE, mode).apply()
     }
 
-    companion object {
+    private companion object {
         const val KEY_NIGHT_MODE = "night_mode"
     }
 }
+
+

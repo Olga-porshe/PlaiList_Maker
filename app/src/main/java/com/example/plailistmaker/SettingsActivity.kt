@@ -33,7 +33,9 @@ class SettingsActivity : AppCompatActivity() {
             finish()
         }
 
+
         val settingsInteractor = Creator.getSettingsInteractor(this)
+
         val themeSwitch = findViewById<SwitchMaterial>(R.id.switch_dark_theme)
 
         val settings = settingsInteractor.getThemeSettings()

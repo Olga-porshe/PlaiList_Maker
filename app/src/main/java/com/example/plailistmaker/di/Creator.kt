@@ -1,9 +1,9 @@
 
+
 package com.example.plailistmaker.di
 
 import android.content.Context
 import com.example.plailistmaker.data.network.RetrofitNetworkClient
-import com.example.plailistmaker.data.prefs.PREFS_NAME
 import com.example.plailistmaker.data.repository.SearchHistoryRepositoryImpl
 import com.example.plailistmaker.data.repository.SettingsRepositoryImpl
 import com.example.plailistmaker.data.repository.TracksRepositoryImpl
@@ -19,21 +19,24 @@ object Creator {
     fun getTracksInteractor(context: Context): TracksInteractor =
         TracksInteractorImpl(
             TracksRepositoryImpl(
-                RetrofitNetworkClient(context)
+                RetrofitNetworkClient(context.applicationContext)
             )
         )
 
     fun getSearchHistoryInteractor(context: Context): SearchHistoryInteractor =
         SearchHistoryInteractorImpl(
             SearchHistoryRepositoryImpl(
-                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             )
         )
 
     fun getSettingsInteractor(context: Context): SettingsInteractor =
         SettingsInteractorImpl(
             SettingsRepositoryImpl(
-                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             )
         )
+
+    private const val PREFS_NAME = "playlist_maker_prefs"
 }
+

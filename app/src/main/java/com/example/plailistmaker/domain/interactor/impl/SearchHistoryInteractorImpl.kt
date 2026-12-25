@@ -16,10 +16,26 @@ class SearchHistoryInteractorImpl(
     }
 
     override fun addTrack(track: Track) {
-        repository.addTrack(track)
+        val history = repository.getHistory().toMutableList()
+
+
+        history.removeAll { it.trackId == track.trackId }
+
+        history.add(0, track)
+
+        if (history.size > MAX_HISTORY_SIZE) {
+            history.subList(MAX_HISTORY_SIZE, history.size).clear()
+        }
+
+        repository.saveHistory(history)
     }
 
     override fun clearHistory() {
-        repository.clearHistory()
+        repository.saveHistory(emptyList())
+    }
+
+    companion object {
+        private const val MAX_HISTORY_SIZE = 10
     }
 }
+

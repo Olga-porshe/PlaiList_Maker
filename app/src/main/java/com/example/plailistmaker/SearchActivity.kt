@@ -61,6 +61,8 @@ class SearchActivity : AppCompatActivity() {
         tracksInteractor = Creator.getTracksInteractor(this)
         historyInteractor = Creator.getSearchHistoryInteractor(this)
 
+
+
         val toolbar = findViewById<MaterialToolbar>(R.id.topToolbar)
         toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
