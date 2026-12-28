@@ -1,3 +1,4 @@
+
 package com.example.plailistmaker
 
 import android.media.MediaPlayer
@@ -10,6 +11,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.bumptech.glide.Glide
+import com.example.plailistmaker.domain.models.Track
+import com.example.plailistmaker.presentation.utils.formatTrackTime
 import com.google.gson.Gson
 import java.util.Locale
 
@@ -76,7 +79,7 @@ class AudioPlayerActivity : AppCompatActivity() {
 
         trackName.text = track.trackName
         artistName.text = track.artistName
-        duration.text = track.trackTime
+        duration.text = formatTrackTime(track.trackTimeMillis)
 
         if (track.collectionName.isNullOrBlank()) {
             albumLabel.visibility = View.GONE
@@ -85,11 +88,11 @@ class AudioPlayerActivity : AppCompatActivity() {
             albumValue.text = track.collectionName
         }
 
-        if (track.releaseYear.isNullOrBlank()) {
+        if (track.releaseDate.isNullOrBlank()) {
             yearLabel.visibility = View.GONE
             yearValue.visibility = View.GONE
         } else {
-            yearValue.text = track.releaseYear
+            yearValue.text = track.releaseDate?.take(4)
         }
 
         genreValue.text = track.primaryGenreName ?: ""
@@ -172,4 +175,5 @@ class AudioPlayerActivity : AppCompatActivity() {
         private const val STATE_PAUSED = 3
     }
 }
+
 

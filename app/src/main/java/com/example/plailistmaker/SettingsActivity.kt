@@ -1,3 +1,4 @@
+
 package com.example.plailistmaker
 
 import android.content.Intent
@@ -9,6 +10,8 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import com.example.plailistmaker.di.Creator
+import com.example.plailistmaker.domain.models.ThemeSettings
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textview.MaterialTextView
@@ -31,21 +34,22 @@ class SettingsActivity : AppCompatActivity() {
         }
 
 
-        val prefs = getSharedPreferences(SearchActivity.PREFS_NAME, MODE_PRIVATE)
+        val settingsInteractor = Creator.getSettingsInteractor(this)
+
         val themeSwitch = findViewById<SwitchMaterial>(R.id.switch_dark_theme)
 
-
-        val savedMode = prefs.getInt(SearchActivity.KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-        themeSwitch.isChecked = savedMode == AppCompatDelegate.MODE_NIGHT_YES
+        val settings = settingsInteractor.getThemeSettings()
+        themeSwitch.isChecked = settings.darkTheme
 
         themeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            val mode = if (isChecked) {
-                AppCompatDelegate.MODE_NIGHT_YES
-            } else {
-                AppCompatDelegate.MODE_NIGHT_NO
-            }
-            AppCompatDelegate.setDefaultNightMode(mode)
-            prefs.edit().putInt(SearchActivity.KEY_NIGHT_MODE, mode).apply()
+            settingsInteractor.updateThemeSetting(ThemeSettings(darkTheme = isChecked))
+            AppCompatDelegate.setDefaultNightMode(
+                if (isChecked) {
+                    AppCompatDelegate.MODE_NIGHT_YES
+                } else {
+                    AppCompatDelegate.MODE_NIGHT_NO
+                }
+            )
         }
 
         val tvShare = findViewById<MaterialTextView>(R.id.podelitsya)
@@ -96,6 +100,7 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 }
+
 
 
 

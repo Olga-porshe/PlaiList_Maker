@@ -214,16 +214,15 @@
                 android:id="@+id/historyRecyclerView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:clipToPadding="false"
-                android:paddingBottom="8dp" />
+                android:layout_marginTop="24dp"
+                android:clipToPadding="false" />
+
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/clearHistoryButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-
                 android:backgroundTint="@color/black"
                 android:fontFamily="@font/ys_display_medium"
                 android:insetTop="0dp"
@@ -237,8 +236,6 @@
                 android:paddingTop="10dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="10dp"
-
-
                 android:text="@string/clear_history"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
@@ -247,6 +244,8 @@
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>
+
+
 
 
 
